@@ -28,6 +28,7 @@ A class is just a utype! value with a customized "make" function:
      a1 + a2; output "add in fruit!"
 ## Destructor
 Destructor can be implemented by a special function "on-gc"
+
     fruit!: make utype! [
       make: func [
           type
@@ -40,6 +41,7 @@ Destructor can be implemented by a special function "on-gc"
        ]
      ]
 ## Use as a type
+
     color: func [
          v [fruit!]
     ][
@@ -48,6 +50,7 @@ Destructor can be implemented by a special function "on-gc"
     color 1 ;invalid argument
 ## Inheritance
 This can be done by storing the the base class in a special field "super"
+
     apple!: make utype! [
       make: func [
           type
