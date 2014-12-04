@@ -109,3 +109,7 @@ Similar to /input, but to capture the standard output from the subprocess.
 * /error
 
 Similar to /output, but to capture the standard error from the subprocess.
+
+## Error
+
+An error could be thrown if CALL fails, e.g. the executable can't be found, or permission denied, etc.
