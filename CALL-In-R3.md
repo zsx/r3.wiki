@@ -41,6 +41,26 @@ When it's a block, the first element in the block should be the file (string! or
 
 When it's a file, it's the path to the executable.
 
+## Return value
+
+The return value depends on the refinements /info and /wait:
+
+* /wait
+
+Exit code from the subprocess
+
+* /info
+
+An object about the subprocess
+
+* /wait and /info
+
+An object about the subprocess with "exit-code" field
+
+* neither of them specified
+
+The subprocess ID
+
 ## Refinements
 * /wait
 This blocks the calling process until the child process exits. This refinement is implied if any of the /input, /output, or /error is specified.
