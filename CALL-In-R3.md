@@ -112,4 +112,4 @@ Similar to /output, but to capture the standard error from the subprocess.
 
 ## Error
 
-An error could be thrown if CALL fails, e.g. the executable can't be found etc.
+An error could be thrown if CALL fails, e.g. the executable can't be found.
