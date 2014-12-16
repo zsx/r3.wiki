@@ -58,7 +58,7 @@ The fields in the object correspond to the fields in _siginfo_t_ (Please refer t
 Below is an example script:
 
 ```
-s-p: open [scheme 'signal mask: [sighup sigterm]]
+s-p: open [scheme: 'signal mask: [sighup sigterm]]
 
 s-p/awake: func [evt][
 	switch evt/type [
