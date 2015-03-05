@@ -11,45 +11,47 @@ The format is:
  attr: attr-name ":" attr-value
  attr-name: ["raw-memory" | "raw-size"]
  attr-value: integer! ;for now
- field: [type opt dimention word! | [set-word! initialization]]
- type: [atomic-type | ["struct!" struct-block]]
+ field: [ field-uninitilized | field-initilized]
+ field-uninitilized: word! "[" type "]"
+ field-initialized: set-word! "[" type "]" initialization
+ type: [atomic-type | ["struct!" struct-block]]  opt dimention 
  dimension: "[" integer "]"
- atomic-type: [uint8 | int8 | uint16 | int16 | uint32 | int32 | uint64 | int64 | float | double | pointer]
+ atomic-type: [uint8 | int8 | uint16 | int16 | uint32 | int32 | uint64 | int64 | float | double | pointer | rebval]
  </nowiki>
 
 Here are some examples
  <nowiki>
- a: make struct! [int32 a: 1]
- b: make struct! [pointer b: 0]
- c: make struct! [int8 a: 1 struct! [int8 a: 0] sa]
+ a: make struct! [a: [int32] 1]
+ b: make struct! [b: [pointer] 0]
+ c: make struct! [a: [int8] 1 struct! [a: [int8] 0] sa]
  </nowiki>
 
 === Member Initialization ===
 As shown in the examples above, fields in the struct can be followed by the initialization. When the field name is of type set-word!, the initialization is expected, which could be any rebol statement. When the field name is of type word!, the field will be initialized to default values (0 for atomic types, or a copy of struct! that is used as type).
  <nowiki>
- a: make struct! [int32 a] ;a/a is 0
- b: make struct! compose [(a) sa] ; sa will be same as "a"
+ a: make struct! [a [int32]] ;a/a is 0
+ b: make struct! compose/deep [sa [(a)]] ; sa will be same as "a"
  </nowiki>
 
 === Nested struct! ===
 In Rebol 2, all nested structs are converted to pointers, which doesn't match C semantics. So I changed this to match what C does.
  <nowiki>
- a: make struct! [int32 a] ;
- b: make struct! compose [(a) sa int8 b] ; b will be same as "make struct! [int32 a int8 b]"
- c: make struct! [struct! [int32 a] int8 b] ; c will have the same C representation as b.
+ a: make struct! [a [int32]] ;
+ b: make struct! compose/deep [sa [(a)] b [int8]] ; b will be same as "make struct! [int32 a int8 b]"
+ c: make struct! [struct! [a [int32] b [int8]] ; c will have the same C representation as b.
  </nowiki>
 
 
 === Fixed-Size Array Members ===
 Arrays are also allowed in struct!, which is a new feature, compared with R2.
  <nowiki>
- a: make struct! [int32 [10] a] ; a/a will be an array of 10 32-bit integers, initialized to all zeros.
- b: make struct! [int8 [2] a: [1 2]] ; b/a will be initilized to [1 2]
+ a: make struct! [a [int32 [10]]] ; a/a will be an array of 10 32-bit integers, initialized to all zeros.
+ b: make struct! [a: [int8 [2]] [1 2]] ; b/a will be initilized to [1 2]
  </nowiki>
 
 Arrays can also be initialized from an integer!, which is interpreted as a pointer to a C array.
  <nowiki>
- a: make struct! [int8 [10] a: 123456] ;123456 is a memory location that holds 10 8-bit integers, the address has to be valid, or the interpreter could crash
+ a: make struct! [a: [int8 [10]] 123456] ;123456 is a memory location that holds 10 8-bit integers, the address has to be valid, or the interpreter could crash
  </nowiki>
 
 
@@ -67,21 +69,21 @@ In rebol, this can be done in two steps:
 1. get the length and pointer
  <nowiki>
  a: make struct! [
-  uint32 len
-  pointer data;
+  len [uint32]
+  data [pointer];
  ]
  </nowiki>
 
 2. get the data block
  <nowiki>
- b: make struct! [uint32 [a/len] data: a/data]
+ b: make struct! compose/deep [data: [uint32 [(a/len)]] a/data]
  ; b/data becomes a block with "a/len" 32-bit integers
  </nowiki>
 
 === Pointers ===
 As pointers are ubiquitous in C, we better support it natively. The size of pointers will be 4 or 8 bytes, depending on the platform, which maps exactly to C. Examples:
  <nowiki>
- a: make struct! [pointer a: 0] ; sizeof a will be 4 bytes on 32-bit systems, and 8 on 64-bit systems;
+ a: make struct! [a: [pointer] 0] ; sizeof a will be 4 bytes on 32-bit systems, and 8 on 64-bit systems;
  </nowiki>
 
 === Memory Alignment ===
@@ -96,9 +98,9 @@ All fields in the struct! will densely stored, which means no padding in between
 The correpsonding rebol struct needs to be:
  <nowiki>
  make struct! [
-    int8 i
-    int8 [3] padding ; unused
-    int32 j
+    i [int8]
+    padding [int8 [3]] ; unused
+    j [int32]
  ]
  </nowiki>
 
@@ -108,7 +110,7 @@ In some cases, direct memory access is required, e.g. as an argument to the call
     a: memory-location ;has to be an valid memory location, or interpreter could crash.
     i: make struct! compose/deep [
         [raw-memory: (a)]
-        int32 i
+        i [int32]
     ]
 
 
@@ -122,7 +124,7 @@ Another attribute is "raw-size" with specify the size of the memory for this str
    raw-size: 4 ; OK
    ;raw-size: 1 ; NOT OK, because it doesn't match the size of struct
   ]
-  int32 i
+  i [int32]
  ]
  </nowiki>
 
@@ -130,10 +132,10 @@ Another attribute is "raw-size" with specify the size of the memory for this str
 
 Member access in struct is like in an object!.
  <nowiki>
- >> a: make struct! [uint8 a: 1]
+ >> a: make struct! [a: [uint8] 1]
  >> a/a
  == 1
- >> a: make struct! [uint8 [2] a: [1 2]]
+ >> a: make struct! [a: [uint8 [2]] [1 2]]
  >> a/a
  == [1 2]
  </nowiki>
@@ -141,7 +143,7 @@ Member access in struct is like in an object!.
 
 They can also be modified by:
  <nowiki>
- >> a: make struct! [uint8 [2] a: [1 2]]
+ >> a: make struct! [a: [uint8 [2]] [1 2]]
  >> a/a: [3 4]
  >> a/a
  == [3 4]
@@ -154,16 +156,16 @@ They can also be modified by:
 === Actions on struct! ===
 * make/to struct! spec
  <nowiki>
- >> a: to struct! [uint8 [2] a: [1 2]]   
+ >> a: to struct! [a: [uint8 [2]] [1 2]]   
  >> mold a
- == "make struct! [uint8 [2] a: [1 2]]"
+ == "make struct! [a: [uint8 [2]] [1 2]]"
  </nowiki>
 
 * reflect sturct! word
  <nowiki>
- >> a: make struct! [uint8 [2] a: [1 2]]
+ >> a: make struct! [a: [uint8 [2]] [1 2]]
  >> spec-of a
- == [uint8 [2] a: [1 2]]
+ == [a: [uint8 [2]] [1 2]]
  >> values-of a; the binary representation of the struct content
  == #{0102}
  </nowiki>
@@ -178,6 +180,6 @@ They can also be modified by:
  <nowiki>
  >> change a #{0304}
  >> mold a
- == "make struct! [uint8 [2] a: [3 4]]"
+ == "make struct! [a: [uint8 [2]] [3 4]]"
  </nowiki>
 
