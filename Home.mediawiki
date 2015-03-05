@@ -186,36 +186,34 @@ They can also be modified by:
 === Type rebval in struct! ===
 This type is quite useful to pass rebol values to a callback functions.
 It's quite common in C to have this kind of functions:
-
-<nowiki>
-	void foo(void (*bar)(void *data), void *user_data);
-</nowiki>
+ <nowiki>
+ void foo(void (*bar)(void *data), void *user_data);
+ </nowiki>
 
 Inside foo, it does:
-
-<nowiki>
-	bar(user_data);
-</nowiki>
+ <nowiki>
+ bar(user_data);
+ </nowiki>
 
 Their rebol wrappers are:
-
-<nowiki>
-	foo: make routine! compose [[
-		bar 		[pointer]
-		user-data 	[pointer]
-		return: 	[void]
-	] (lib) "foo"]
-
-	bar: func [
-		data [integer!]
-	][
-	]
-
-	bar-cb: make callback! reduce [[
-		data [pointer]
-		return: [void]
-	] :bar]
-</nowiki>
+ <nowiki>
+ 
+ foo: make routine! compose [[
+ 	bar 		[pointer]
+ 	user-data 	[pointer]
+ 	return: 	[void]
+ ] (lib) "foo"]
+ 
+ bar: func [
+ 	data [integer!]
+ ][
+ ]
+ 
+ bar-cb: make callback! reduce [[
+ 	data [pointer]
+ 	return: [void]
+ ] :bar]
+ </nowiki>
 
 So far, everything looks fine. What's not so fine is when foo is called
 and some user-data needs to be passed to bar. Because user-data is a
@@ -231,75 +229,68 @@ Say you want "bar" to put some data into an array, and the length of
 data is unknown before hand. Manual calls to "malloc" or "free" might be
 required, which makes "bar" not really like a REBOL function anymore:
 
-<nowiki>
-	foobar: make struct! [
-		uint32	len ;
-		pointer addr ;since the length is unknown, it gotta be a
-pointer
-	]
-	foo addr-of foobar
-</nowiki>
+ <nowiki>
+ foobar: make struct! [
+ 	len [uint32] ;
+ 	addr [pointer] ;since the length is unknown, it gotta be a pointer
+ ]
+ foo addr-of foobar
+ </nowiki>
 
 and:
-
-<nowiki>
-	bar: func [
-		data [integer!]
-		/local foobar
-	][
-		foobar: make struct! compose/deep [
-			[raw-memory: (data)]
-			uint32	len
-			pointer addr
-		]
-		;foobar/addr: malloc ...
-		;free foobar/addr
-	]
-</nowiki>
+ <nowiki>
+ bar: func [
+ 	data [integer!]
+ 	/local foobar
+ ][
+ 	foobar: make struct! compose/deep [
+ 		[raw-memory: (data)]
+ 		len [uint32]
+ 		addr [pointer]
+ 	]
+ 	;foobar/addr: malloc ...
+ 	;free foobar/addr
+ ]
+ </nowiki>
 
 This is where "REBVAL" comes to rescue.
 
 The usage is quite simple, just use it inside struct! as any other
 atomic datatype:
-
-<nowiki>
-	foobar: make struct! [
-		rebval	v
-	]
-	;foobar/v can be any rebol value, not just those with atomic C types
-
-	foobar/v: copy []
-
-	;it can also be any of these:
-	;foobar/v: "hello"
-	;foobar/v: make object! [i: 0]
-</nowiki>
+ <nowiki>
+ 
+ foobar: make struct! [
+ 	v [rebval]
+ ]
+ ;foobar/v can be any rebol value, not just those with atomic C types
+ 
+ foobar/v: copy []
+ ;it can also be any of these:
+ ;foobar/v: "hello"
+ ;foobar/v: make object! [i: 0]
+ </nowiki>
 
 and it can be passed to foo:
-
-<nowiki>
-	foo addr-of foobar
-</nowiki>
+ <nowiki>
+ foo addr-of foobar
+ </nowiki>
 
 inside bar:
-
-<nowiki>
-	bar: func [
-		data [integer!]
-		/local foobar
-	][
-	    	foobar: make struct! compose/deep [
-			[raw-memory: (data)]
-		    	rebval	v
-	    	]
-		;now foobar/v will be whatever is set before "foo" is
-being called.
-		;and you can handle it as any other rebol values:
-		; object? foobar/v
-
-		append foobar/v "hello"
-	]
-</nowiki>
+ <nowiki>
+ bar: func [
+ 	data [integer!]
+ 	/local foobar
+ ][
+     	foobar: make struct! compose/deep [
+ 		[raw-memory: (data)]
+ 	    	v [rebval]
+     	]
+ 	;now foobar/v will be whatever is set before "foo" is being called.
+ 	;and you can handle it as any other rebol values:
+ 	; object? foobar/v
+ 	append foobar/v "hello"
+ ]
+ </nowiki>
 
 and after the "foo" call, foobar/v becomes ["hello"], no manual memory
 management at all.
