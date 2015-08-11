@@ -23,7 +23,7 @@ Here are some examples
  <nowiki>
  a: make struct! [a: [int32] 1]
  b: make struct! [b: [pointer] 0]
- c: make struct! [a: [int8] 1 struct! [a: [int8] 0] sa]
+ c: make struct! [a: [int8] 1 sa [struct! [a: [int8] 0]]]
  </nowiki>
 
 === Member Initialization ===
